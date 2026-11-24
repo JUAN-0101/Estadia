@@ -1,43 +1,7 @@
-
 import 'package:flutter/material.dart';
-
-// DATOS TEMPORALES PARA PROBAR EL DASHBOARD
-const List<Map<String, String>> reportesDemo = [
-  {
-    'folio': 'AA-001',
-    'ubicacion': 'Zona Centro',
-    'fecha': '16/10/2026',
-    'estado': 'Pendiente',
-  },
-  {
-    'folio': 'AA-002',
-    'ubicacion': 'Colonia Lázaro Cárdenas',
-    'fecha': '15/10/2026',
-    'estado': 'En proceso',
-  },
-  {
-    'folio': 'AA-003',
-    'ubicacion': 'Zona Centro',
-    'fecha': '14/10/2026',
-    'estado': 'Reparado',
-  },
-  {
-    'folio': 'AA-004',
-    'ubicacion': 'Colonia El Tolento',
-    'fecha': '16/10/2026',
-    'estado': 'Pendiente',
-  },
-];
-
-// PUNTO DE ENTRADA TEMPORAL PARA PROBAR ESTA PANTALLA
-void main() {
-  runApp(
-    const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: DashboardScreen(),
-    ),
-  );
-}
+import 'package:provider/provider.dart';
+import '../../models/reporte_models.dart';
+import '../../providers/reporte_provider.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -51,27 +15,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String filtro = 'Todos';
 
   @override
-  Widget build(BuildContext context) {
-    final reportesFiltrados = reportesDemo.where((reporte) {
-      final coincideBusqueda =
-          reporte['folio']!.toLowerCase().contains(busqueda.toLowerCase()) ||
-          reporte['ubicacion']!.toLowerCase().contains(busqueda.toLowerCase());
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ReporteProvider>().cargarReportes();
+    });
+  }
 
-      final coincideEstado =
-          filtro == 'Todos' || reporte['estado'] == filtro;
+  String _formatearFecha(DateTime fecha) {
+    final dia = fecha.day.toString().padLeft(2, '0');
+    final mes = fecha.month.toString().padLeft(2, '0');
+    return '$dia/$mes/${fecha.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ReporteProvider>();
+    final reportes = provider.reportes;
+
+    final reportesFiltrados = reportes.where((reporte) {
+      final ubicacion =
+          '${reporte.latitud.toStringAsFixed(4)}, ${reporte.longitud.toStringAsFixed(4)}';
+      final coincideBusqueda =
+          reporte.id.toLowerCase().contains(busqueda.toLowerCase()) ||
+          reporte.descripcion.toLowerCase().contains(busqueda.toLowerCase()) ||
+          ubicacion.toLowerCase().contains(busqueda.toLowerCase());
+
+      final coincideEstado = filtro == 'Todos' || reporte.estado == filtro;
 
       return coincideBusqueda && coincideEstado;
     }).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
-
       appBar: AppBar(
         backgroundColor: const Color(0xFF156B85),
         foregroundColor: Colors.white,
         title: const Text('AquaAlerta | Administración'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => context.read<ReporteProvider>().cargarReportes(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await context.read<ReporteProvider>().logoutAdmin();
+              if (context.mounted) Navigator.pop(context);
+            },
+          ),
+        ],
       ),
-
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
@@ -80,55 +74,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               const Text(
                 'Panel de control',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
-
               const SizedBox(height: 8),
-
               const Text(
                 'Gestión de reportes de fugas de agua - Pénjamo',
                 style: TextStyle(color: Colors.grey),
               ),
-
               const SizedBox(height: 25),
-
-              // TARJETAS DE ESTADÍSTICAS
               Wrap(
                 spacing: 16,
                 runSpacing: 16,
                 children: [
                   tarjetaResumen(
                     'Total de reportes',
-                    reportesDemo.length,
+                    reportes.length,
                     Colors.blue,
                     Icons.assignment,
                   ),
                   tarjetaResumen(
                     'Pendientes',
-                    contarEstado('Pendiente'),
+                    contarEstado(reportes, 'Pendiente'),
                     Colors.orange,
                     Icons.pending_actions,
                   ),
                   tarjetaResumen(
                     'En proceso',
-                    contarEstado('En proceso'),
+                    contarEstado(reportes, 'En proceso'),
                     Colors.purple,
                     Icons.build,
                   ),
                   tarjetaResumen(
                     'Reparados',
-                    contarEstado('Reparado'),
+                    contarEstado(reportes, 'Reparado'),
                     Colors.green,
                     Icons.check_circle,
                   ),
                 ],
               ),
-
               const SizedBox(height: 30),
-
               Card(
                 color: Colors.white,
                 child: Padding(
@@ -143,10 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       const SizedBox(height: 16),
-
-                      // BUSCADOR Y FILTRO
                       Wrap(
                         spacing: 16,
                         runSpacing: 12,
@@ -159,85 +140,101 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 prefixIcon: Icon(Icons.search),
                                 border: OutlineInputBorder(),
                               ),
-                              onChanged: (valor) {
-                                setState(() {
-                                  busqueda = valor;
-                                });
-                              },
+                              onChanged: (valor) =>
+                                  setState(() => busqueda = valor),
                             ),
                           ),
-
                           DropdownButton<String>(
                             value: filtro,
-                            items: [
-                              'Todos',
-                              'Pendiente',
-                              'En proceso',
-                              'Reparado',
-                            ].map((estado) {
-                              return DropdownMenuItem(
-                                value: estado,
-                                child: Text(estado),
-                              );
-                            }).toList(),
+                            items:
+                                const [
+                                      'Todos',
+                                      'Pendiente',
+                                      'En proceso',
+                                      'Reparado',
+                                    ]
+                                    .map(
+                                      (e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text(e),
+                                      ),
+                                    )
+                                    .toList(),
                             onChanged: (valor) {
-                              if (valor != null) {
-                                setState(() {
-                                  filtro = valor;
-                                });
-                              }
+                              if (valor != null) setState(() => filtro = valor);
                             },
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 20),
-
-                      // TABLA DE REPORTES
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: DataTable(
-                          columns: const [
-                            DataColumn(label: Text('Folio')),
-                            DataColumn(label: Text('Ubicación')),
-                            DataColumn(label: Text('Fecha')),
-                            DataColumn(label: Text('Estado')),
-                          ],
-                          rows: reportesFiltrados.map((reporte) {
-                            return DataRow(
-                              cells: [
-                                DataCell(Text(reporte['folio']!)),
-                                DataCell(Text(reporte['ubicacion']!)),
-                                DataCell(Text(reporte['fecha']!)),
-                                DataCell(
-                                  Chip(
-                                    label: Text(reporte['estado']!),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }).toList(),
-                        ),
-                      ),
-
-                      if (reportesFiltrados.isEmpty)
+                      if (provider.cargando && reportes.isEmpty)
+                        const Center(child: CircularProgressIndicator())
+                      else if (reportesFiltrados.isEmpty)
                         const Padding(
                           padding: EdgeInsets.all(16),
-                          child: Text(
-                            'No se encontraron reportes.',
+                          child: Text('No se encontraron reportes.'),
+                        )
+                      else
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: DataTable(
+                            columns: const [
+                              DataColumn(label: Text('Folio')),
+                              DataColumn(label: Text('Descripción')),
+                              DataColumn(label: Text('Ubicación')),
+                              DataColumn(label: Text('Fecha')),
+                              DataColumn(label: Text('Estado')),
+                              DataColumn(label: Text('Cambiar estado')),
+                            ],
+                            rows: reportesFiltrados.map((reporte) {
+                              return DataRow(
+                                cells: [
+                                  DataCell(Text(reporte.id)),
+                                  DataCell(Text(reporte.descripcion)),
+                                  DataCell(
+                                    Text(
+                                      '${reporte.latitud.toStringAsFixed(4)}, ${reporte.longitud.toStringAsFixed(4)}',
+                                    ),
+                                  ),
+                                  DataCell(
+                                    Text(_formatearFecha(reporte.fecha)),
+                                  ),
+                                  DataCell(Chip(label: Text(reporte.estado))),
+                                  DataCell(
+                                    PopupMenuButton<String>(
+                                      onSelected: (nuevo) {
+                                        context
+                                            .read<ReporteProvider>()
+                                            .cambiarEstado(
+                                              id: reporte.id,
+                                              nuevoEstado: nuevo,
+                                            );
+                                      },
+                                      itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                          value: 'Pendiente',
+                                          child: Text('Pendiente'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'En proceso',
+                                          child: Text('En proceso'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'Reparado',
+                                          child: Text('Reparado'),
+                                        ),
+                                      ],
+                                      child: const Chip(label: Text('Editar')),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }).toList(),
                           ),
                         ),
                     ],
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 20),
-
-              const Text(
-                'AquaAlerta - Datos de demostración',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey),
               ),
             ],
           ),
@@ -246,11 +243,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  int contarEstado(String estado) {
-    return reportesDemo
-        .where((reporte) => reporte['estado'] == estado)
-        .length;
-  }
+  int contarEstado(List<ReporteModel> lista, String estado) =>
+      lista.where((r) => r.estado == estado).length;
 
   Widget tarjetaResumen(
     String titulo,
