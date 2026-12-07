@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'firebase/firebase_options.dart';
 import 'providers/reporte_provider.dart';
-import 'screens/ciudadano/home_screen.dart';
+import 'screens/ciudadano/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,7 +39,7 @@ class AquaAlertaApp extends StatelessWidget {
             elevation: 2,
             shadowColor: Colors.black12,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
           ),
           elevatedButtonTheme: ElevatedButtonThemeData(
@@ -82,7 +82,7 @@ class AquaAlertaApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const HomeScreen(),
+        home: const SplashScreen(),
       ),
     );
   }

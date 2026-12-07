@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../config/maps_config.dart';
 import '../../services/ubicacion_service.dart';
+import '../../utils/app_routes.dart';
 import '../../widgets/custom_map_pin.dart';
 import '../../widgets/paso_indicador.dart';
 import 'evidencia_screen.dart';
@@ -184,8 +185,8 @@ class _MapaUbicacionScreenState extends State<MapaUbicacionScreen> {
                         : () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) => EvidenciaScreen(
+                              AppRoutes.suave(
+                                EvidenciaScreen(
                                   latitud: punto.latitude,
                                   longitud: punto.longitude,
                                 ),

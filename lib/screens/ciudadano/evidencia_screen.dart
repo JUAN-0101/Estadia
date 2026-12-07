@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../providers/reporte_provider.dart';
+import '../../utils/app_routes.dart';
 import '../../utils/validators.dart';
 import '../../widgets/paso_indicador.dart';
 import 'confirmacion_screen.dart';
@@ -26,12 +27,31 @@ class _EvidenciaScreenState extends State<EvidenciaScreen> {
   final TextEditingController _descripcionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
+  static const List<String> _sugerenciasRapidas = [
+    'Tubería rota',
+    'Fuga en banqueta',
+    'Toma domiciliaria',
+    'Alcantarilla desbordada',
+  ];
+
   File? _fotoSeleccionada;
 
   @override
   void dispose() {
     _descripcionController.dispose();
     super.dispose();
+  }
+
+  void _aplicarSugerencia(String texto) {
+    final actual = _descripcionController.text.trim();
+    if (actual.isEmpty) {
+      _descripcionController.text = '$texto: ';
+    } else if (!actual.toLowerCase().contains(texto.toLowerCase())) {
+      _descripcionController.text = '$actual ($texto)';
+    }
+    _descripcionController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _descripcionController.text.length),
+    );
   }
 
   Future<void> _seleccionarFoto(ImageSource origen) async {
@@ -56,6 +76,7 @@ class _EvidenciaScreenState extends State<EvidenciaScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final provider = context.read<ReporteProvider>();
+    final tieneFoto = _fotoSeleccionada != null;
     final idCreado = await provider.enviarReporte(
       latitud: widget.latitud,
       longitud: widget.longitud,
@@ -69,7 +90,14 @@ class _EvidenciaScreenState extends State<EvidenciaScreen> {
       _descripcionController.clear();
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => ConfirmacionScreen(folio: idCreado)),
+        AppRoutes.suave(
+          ConfirmacionScreen(
+            folio: idCreado,
+            latitud: widget.latitud,
+            longitud: widget.longitud,
+            tieneFoto: tieneFoto,
+          ),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -166,7 +194,8 @@ class _EvidenciaScreenState extends State<EvidenciaScreen> {
                                           onPressed: cargando
                                               ? null
                                               : () => setState(
-                                                    () => _fotoSeleccionada = null,
+                                                    () =>
+                                                        _fotoSeleccionada = null,
                                                   ),
                                         ),
                                       ),
@@ -234,6 +263,35 @@ class _EvidenciaScreenState extends State<EvidenciaScreen> {
                                 ],
                               ),
                               const SizedBox(height: 20),
+                              const Text(
+                                'Tipo de problema (toca para agregar)',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: _sugerenciasRapidas.map((sugerencia) {
+                                  return ActionChip(
+                                    label: Text(
+                                      sugerencia,
+                                      style: const TextStyle(fontSize: 12.5),
+                                    ),
+                                    backgroundColor: const Color(0xFFF4F7FA),
+                                    side: BorderSide(
+                                      color: const Color(0xFF156B85)
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                    onPressed: cargando
+                                        ? null
+                                        : () => _aplicarSugerencia(sugerencia),
+                                  );
+                                }).toList(),
+                              ),
+                              const SizedBox(height: 12),
                               TextFormField(
                                 controller: _descripcionController,
                                 maxLines: 4,
