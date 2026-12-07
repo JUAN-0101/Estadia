@@ -15,6 +15,7 @@ class DetalleReporteScreen extends StatefulWidget {
 
 class _DetalleReporteScreenState extends State<DetalleReporteScreen> {
   late String _estadoActual;
+  bool _guardando = false;
 
   @override
   void initState() {
@@ -22,17 +23,43 @@ class _DetalleReporteScreenState extends State<DetalleReporteScreen> {
     _estadoActual = widget.reporte.estado;
   }
 
-  Future<void> _guardarEstado(String nuevoEstado) async {
-    setState(() => _estadoActual = nuevoEstado);
-    await context.read<ReporteProvider>().cambiarEstado(
-      id: widget.reporte.id,
-      nuevoEstado: nuevoEstado,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Estado actualizado a "$nuevoEstado"')),
-    );
-  }
+  
+Future<void> _guardarEstado(String nuevoEstado) async {
+  if (_guardando || nuevoEstado == _estadoActual) return;
+
+  setState(() => _guardando = true);
+
+  final provider = context.read<ReporteProvider>();
+
+  final actualizado = await provider.cambiarEstado(
+    id: widget.reporte.id,
+    nuevoEstado: nuevoEstado,
+  );
+
+  if (!mounted) return;
+
+  setState(() {
+    _guardando = false;
+
+    if (actualizado) {
+      _estadoActual = nuevoEstado;
+    }
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      backgroundColor: actualizado
+          ? Colors.green
+          : Colors.red,
+      content: Text(
+        actualizado
+            ? 'Estado actualizado a "$nuevoEstado"'
+            : 'No se pudo actualizar el estado.',
+      ),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +156,9 @@ class _DetalleReporteScreenState extends State<DetalleReporteScreen> {
                           return ChoiceChip(
                             label: Text(estado),
                             selected: seleccionado,
-                            onSelected: (_) => _guardarEstado(estado),
+                            onSelected: _guardando
+                                ? null
+                                : (_) => _guardarEstado(estado),
                           );
                         }).toList(),
                       ),

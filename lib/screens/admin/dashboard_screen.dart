@@ -1,7 +1,9 @@
+import 'mapa_maestro_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/reporte_models.dart';
 import '../../providers/reporte_provider.dart';
+import 'detalle_reporte_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -53,6 +55,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         foregroundColor: Colors.white,
         title: const Text('AquaAlerta | Administración'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.map),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MapaMaestroScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => context.read<ReporteProvider>().cargarReportes(),
@@ -185,6 +198,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               DataColumn(label: Text('Fecha')),
                               DataColumn(label: Text('Estado')),
                               DataColumn(label: Text('Cambiar estado')),
+                              DataColumn(label: Text('Detalles')),
                             ],
                             rows: reportesFiltrados.map((reporte) {
                               return DataRow(
@@ -202,13 +216,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   DataCell(Chip(label: Text(reporte.estado))),
                                   DataCell(
                                     PopupMenuButton<String>(
-                                      onSelected: (nuevo) {
-                                        context
+                                      onSelected: (nuevo) async {
+                                        
+                                        if (nuevo == reporte.estado) return;
+
+                                        final actualizado = await context
                                             .read<ReporteProvider>()
                                             .cambiarEstado(
-                                              id: reporte.id,
-                                              nuevoEstado: nuevo,
-                                            );
+                                              id: reporte.id, 
+                                              nuevoEstado: nuevo
+                                              );
+                                        if (!context.mounted) return;
+
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            backgroundColor: actualizado
+                                                ? Colors.green
+                                                : Colors.red,
+                                            content: Text(
+                                              actualizado
+                                                  ? 'Estado actualizado correctamnte'
+                                                  : 'No se pudo actualizar el estado.',
+                                            )
+                                          ),
+                                        );
+
                                       },
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(
@@ -225,6 +257,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         ),
                                       ],
                                       child: const Chip(label: Text('Editar')),
+                                    ),
+                                  ),
+                                  DataCell(
+                                    IconButton(
+                                      icon: const Icon(Icons.visibility),
+                                      tooltip: 'Ver detalles',
+                                      onPressed: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                DetalleReporteScreen(
+                                              reporte: reporte,
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
                                 ],

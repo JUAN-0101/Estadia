@@ -82,7 +82,7 @@ class ReporteProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> cambiarEstado({
+  Future<bool> cambiarEstado({
     required String id,
     required String nuevoEstado,
   }) async {
@@ -90,12 +90,18 @@ class ReporteProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _reporteService.actualizarEstado(id, nuevoEstado);
-      await cargarReportes();
+      await _reporteService.actualizarEstado(
+        id,
+        nuevoEstado,
+      );
     } catch (e) {
       _error = 'Error al actualizar estado: $e';
       notifyListeners();
+      return false;
     }
+
+      await cargarReportes();
+      return true;
   }
 
   Future<bool> loginAdmin({

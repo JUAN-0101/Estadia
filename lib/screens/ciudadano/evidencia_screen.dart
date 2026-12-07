@@ -9,8 +9,8 @@ class EvidenciaScreen extends StatefulWidget {
 
   const EvidenciaScreen({
     super.key,
-    this.latitud = 20.4316,
-    this.longitud = -101.7204,
+    required this.latitud,
+    required this.longitud,  
   });
 
   @override

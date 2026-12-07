@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/reporte_provider.dart';
 import '../admin/dashboard_screen.dart';
-import 'evidencia_screen.dart';
+import 'mapa_ubicacion_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -137,7 +137,7 @@ class HomeScreen extends StatelessWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const EvidenciaScreen(),
+                              builder: (_) => const MapaUbicacionScreen(),
                             ),
                           );
                         },
