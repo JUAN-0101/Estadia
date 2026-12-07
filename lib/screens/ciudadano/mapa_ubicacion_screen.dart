@@ -1,25 +1,22 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../config/maps_config.dart';
 import '../../services/ubicacion_service.dart';
 import '../../widgets/custom_map_pin.dart';
+import '../../widgets/paso_indicador.dart';
 import 'evidencia_screen.dart';
 
 class MapaUbicacionScreen extends StatefulWidget {
   const MapaUbicacionScreen({super.key});
 
   @override
-  State<MapaUbicacionScreen> createState() =>
-      _MapaUbicacionScreenState();
+  State<MapaUbicacionScreen> createState() => _MapaUbicacionScreenState();
 }
 
-class _MapaUbicacionScreenState
-    extends State<MapaUbicacionScreen> {
+class _MapaUbicacionScreenState extends State<MapaUbicacionScreen> {
   final MapController _mapController = MapController();
-  final UbicacionService _ubicacionService =
-      UbicacionService();
+  final UbicacionService _ubicacionService = UbicacionService();
 
   LatLng? _puntoSeleccionado;
   bool _cargando = false;
@@ -30,20 +27,11 @@ class _MapaUbicacionScreenState
     setState(() => _cargando = true);
 
     try {
-      final posicion =
-          await _ubicacionService.obtenerUbicacion();
-
+      final posicion = await _ubicacionService.obtenerUbicacion();
       if (!mounted) return;
 
-      final punto = LatLng(
-        posicion.latitude,
-        posicion.longitude,
-      );
-
-      setState(() {
-        _puntoSeleccionado = punto;
-      });
-
+      final punto = LatLng(posicion.latitude, posicion.longitude);
+      setState(() => _puntoSeleccionado = punto);
       _mapController.move(punto, 17);
     } catch (e) {
       if (!mounted) return;
@@ -51,8 +39,8 @@ class _MapaUbicacionScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${e.toString().replaceFirst("Exception: ", "")}'
-            '\nTambién puedes seleccionar la ubicación manualmente.',
+            '${e.toString().replaceFirst("Exception: ", "")}\n'
+            'También puedes tocar el mapa para elegir la ubicación manualmente.',
           ),
         ),
       );
@@ -75,121 +63,138 @@ class _MapaUbicacionScreenState
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF156B85),
-        foregroundColor: Colors.white,
         title: const Text('Selecciona la ubicación'),
       ),
-      body: Stack(
+      body: Column(
         children: [
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: MapsConfig.centroPenjamo,
-              initialZoom: MapsConfig.zoomInicial,
-              onMapReady: () {
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => _obtenerUbicacion(),
-                );
-              },
-              onTap: (_, punto) {
-                if (_cargando) return;
-
-                setState(() {
-                  _puntoSeleccionado = punto;
-                });
-              },
-            ),
-            children: [
-              MapsConfig.capaBase(),
-              MarkerLayer(
-                markers: [
-                  if (punto != null)
-                    Marker(
-                      point: punto,
-                      width: 44,
-                      height: 44,
-                      child: const CustomMapPin(),
-                    ),
-                ],
-              ),
-              MapsConfig.atribucion(),
-            ],
-          ),
-
-          // Información de la ubicación.
-          Positioned(
-            top: 12,
-            left: 16,
-            right: 16,
-            child: Card(
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _cargando
-                      ? 'Obteniendo ubicación GPS...'
-                      : punto == null
-                          ? 'Selecciona la ubicación en el mapa'
-                          : 'Toca el mapa para mover el pin\n'
-                              'Lat: ${punto.latitude.toStringAsFixed(5)}\n'
-                              'Lng: ${punto.longitude.toStringAsFixed(5)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13),
-                ),
-              ),
-            ),
-          ),
-
-          // Botón para volver a obtener la ubicación GPS.
-          Positioned(
-            bottom: 95,
-            right: 24,
-            child: FloatingActionButton(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF156B85),
-              tooltip: 'Mi ubicación',
-              onPressed: _cargando
-                  ? null
-                  : _obtenerUbicacion,
-              child: _cargando
-                  ? const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.my_location),
-            ),
-          ),
-
-          // Confirmar la ubicación de la fuga.
-          Positioned(
-            bottom: 24,
-            left: 24,
-            right: 24,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF156B85),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                ),
-              ),
-              icon: const Icon(Icons.check),
-              label: const Text('Confirmar ubicación'),
-              onPressed: _cargando || punto == null
-                  ? null
-                  : () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => EvidenciaScreen(
-                            latitud: punto.latitude,
-                            longitud: punto.longitude,
-                          ),
-                        ),
+          const PasoIndicador(pasoActual: 1),
+          Expanded(
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: MapsConfig.centroPenjamo,
+                    initialZoom: MapsConfig.zoomInicial,
+                    onMapReady: () {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => _obtenerUbicacion(),
                       );
                     },
+                    onTap: (_, puntoTap) {
+                      if (_cargando) return;
+                      setState(() => _puntoSeleccionado = puntoTap);
+                    },
+                  ),
+                  children: [
+                    MapsConfig.capaBase(),
+                    MarkerLayer(
+                      markers: [
+                        if (punto != null)
+                          Marker(
+                            point: punto,
+                            width: 44,
+                            height: 44,
+                            child: const CustomMapPin(),
+                          ),
+                      ],
+                    ),
+                    MapsConfig.atribucion(),
+                  ],
+                ),
+                Positioned(
+                  top: 12,
+                  left: 16,
+                  right: 16,
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _cargando
+                                ? Icons.gps_not_fixed
+                                : punto == null
+                                    ? Icons.touch_app_outlined
+                                    : Icons.location_on,
+                            color: const Color(0xFF156B85),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _cargando
+                                      ? 'Obteniendo ubicación GPS...'
+                                      : punto == null
+                                          ? 'Toca el mapa para marcar la fuga'
+                                          : 'Toca el mapa si deseas mover el pin',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (punto != null && !_cargando)
+                                  Text(
+                                    'Lat: ${punto.latitude.toStringAsFixed(5)}, '
+                                    'Lng: ${punto.longitude.toStringAsFixed(5)}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 92,
+                  right: 20,
+                  child: FloatingActionButton(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF156B85),
+                    tooltip: 'Mi ubicación',
+                    onPressed: _cargando ? null : _obtenerUbicacion,
+                    child: _cargando
+                        ? const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location),
+                  ),
+                ),
+                Positioned(
+                  bottom: 20,
+                  left: 20,
+                  right: 20,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.check),
+                    label: const Text('Confirmar ubicación'),
+                    onPressed: _cargando || punto == null
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EvidenciaScreen(
+                                  latitud: punto.latitude,
+                                  longitud: punto.longitude,
+                                ),
+                              ),
+                            );
+                          },
+                  ),
+                ),
+              ],
             ),
           ),
         ],
