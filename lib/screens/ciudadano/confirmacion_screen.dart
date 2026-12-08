@@ -5,12 +5,27 @@ import '../../widgets/paso_indicador.dart';
 
 class ConfirmacionScreen extends StatelessWidget {
   final String folio;
+  final double? latitud;
+  final double? longitud;
+  final bool tieneFoto;
 
-  const ConfirmacionScreen({super.key, required this.folio});
+  const ConfirmacionScreen({
+    super.key,
+    required this.folio,
+    this.latitud,
+    this.longitud,
+    this.tieneFoto = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final folioFormateado = ReporteModel.folioDe(folio);
+    final ahora = DateTime.now();
+    final fechaTexto =
+        '${ahora.day.toString().padLeft(2, '0')}/'
+        '${ahora.month.toString().padLeft(2, '0')}/${ahora.year} '
+        '${ahora.hour.toString().padLeft(2, '0')}:'
+        '${ahora.minute.toString().padLeft(2, '0')}';
 
     return Scaffold(
       appBar: AppBar(
@@ -28,7 +43,7 @@ class ConfirmacionScreen extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(28),
+                      padding: const EdgeInsets.all(26),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -41,10 +56,10 @@ class ConfirmacionScreen extends StatelessWidget {
                             child: const Icon(
                               Icons.check_circle,
                               color: Colors.green,
-                              size: 68,
+                              size: 64,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
                           const Text(
                             '¡Reporte enviado!',
                             style: TextStyle(
@@ -112,7 +127,50 @@ class ConfirmacionScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 18),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF9FBFD),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Column(
+                              children: [
+                                _DatoResumen(
+                                  icono: Icons.schedule,
+                                  etiqueta: 'Fecha y hora',
+                                  valor: fechaTexto,
+                                ),
+                                if (latitud != null && longitud != null) ...[
+                                  const SizedBox(height: 8),
+                                  _DatoResumen(
+                                    icono: Icons.location_on_outlined,
+                                    etiqueta: 'Coordenadas',
+                                    valor:
+                                        '${latitud!.toStringAsFixed(4)}, '
+                                        '${longitud!.toStringAsFixed(4)}',
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                _DatoResumen(
+                                  icono: Icons.photo_outlined,
+                                  etiqueta: 'Evidencia',
+                                  valor: tieneFoto
+                                      ? 'Con fotografía adjunta'
+                                      : 'Solo descripción',
+                                ),
+                                const SizedBox(height: 8),
+                                const _DatoResumen(
+                                  icono: Icons.flag_outlined,
+                                  etiqueta: 'Estado',
+                                  valor: 'Pendiente de revisión',
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 22),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -135,6 +193,42 @@ class ConfirmacionScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DatoResumen extends StatelessWidget {
+  final IconData icono;
+  final String etiqueta;
+  final String valor;
+
+  const _DatoResumen({
+    required this.icono,
+    required this.etiqueta,
+    required this.valor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icono, size: 17, color: const Color(0xFF156B85)),
+        const SizedBox(width: 8),
+        Text(
+          '$etiqueta: ',
+          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+        ),
+        Expanded(
+          child: Text(
+            valor,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
     );
   }
 }
