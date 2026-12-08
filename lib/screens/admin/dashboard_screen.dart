@@ -60,9 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const MapaMaestroScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const MapaMaestroScreen()),
               );
             },
           ),
@@ -217,18 +215,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   DataCell(
                                     PopupMenuButton<String>(
                                       onSelected: (nuevo) async {
-                                        
                                         if (nuevo == reporte.estado) return;
 
                                         final actualizado = await context
                                             .read<ReporteProvider>()
                                             .cambiarEstado(
-                                              id: reporte.id, 
-                                              nuevoEstado: nuevo
-                                              );
+                                              id: reporte.id,
+                                              nuevoEstado: nuevo,
+                                            );
                                         if (!context.mounted) return;
 
-                                        ScaffoldMessenger.of(context).showSnackBar(
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
                                           SnackBar(
                                             backgroundColor: actualizado
                                                 ? Colors.green
@@ -237,10 +236,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                               actualizado
                                                   ? 'Estado actualizado correctamnte'
                                                   : 'No se pudo actualizar el estado.',
-                                            )
+                                            ),
                                           ),
                                         );
-
                                       },
                                       itemBuilder: (_) => const [
                                         PopupMenuItem(
@@ -269,8 +267,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           MaterialPageRoute(
                                             builder: (_) =>
                                                 DetalleReporteScreen(
-                                              reporte: reporte,
-                                            ),
+                                                  reporte: reporte,
+                                                ),
                                           ),
                                         );
                                       },

@@ -52,14 +52,14 @@ class ReporteProvider extends ChangeNotifier {
         longitud: longitud,
         fotoUrl: null,
         descripcion: descripcion.trim(),
-        estado: 'Pendiente',
+        estado: EstadosReporte.pendiente,
         fecha: DateTime.now(),
       );
 
       // 1. Crea el documento en Firestore y obtiene su ID
       final idCreado = await _reporteService.crearReporte(nuevoReporte);
 
-      // 2. Si hay foto, la sube a Storage y guarda la URL en el documento
+      // 2. Si hay foto, la sube a Cloudinary y guarda la URL en el documento de Firestore
       if (foto != null) {
         final urlFoto = await _storageService.subirFoto(
           archivo: foto,
@@ -87,21 +87,16 @@ class ReporteProvider extends ChangeNotifier {
     required String nuevoEstado,
   }) async {
     _error = null;
-    notifyListeners();
 
     try {
-      await _reporteService.actualizarEstado(
-        id,
-        nuevoEstado,
-      );
+      await _reporteService.actualizarEstado(id, nuevoEstado);
+      await cargarReportes();
+      return true;
     } catch (e) {
       _error = 'Error al actualizar estado: $e';
       notifyListeners();
       return false;
     }
-
-      await cargarReportes();
-      return true;
   }
 
   Future<bool> loginAdmin({

@@ -1,44 +1,40 @@
+import 'dart:convert';
 import 'dart:io';
-
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:http/http.dart' as http;
 
 class StorageService {
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+  static const String _cloudName = 'lqy0vfjm';
+  static const String _uploadPreset = 'aqua_alerta';
 
-  /// Sube una fotografía y devuelve su URL de descarga.
   Future<String> subirFoto({
     required File archivo,
     required String reporteId,
   }) async {
-    final extension = archivo.path.split('.').last.toLowerCase();
-
-    const extensionesPermitidas = ['jpg', 'jpeg', 'png', 'webp'];
-
-    if (!extensionesPermitidas.contains(extension)) {
-      throw Exception('Formato de imagen no permitido.');
-    }
-
-    final nombreArchivo =
-        'reportes/$reporteId/foto_${DateTime.now().millisecondsSinceEpoch}.$extension';
-
-    final referencia = _storage.ref().child(nombreArchivo);
-
-    final metadata = SettableMetadata(
-      contentType: switch (extension) {
-        'jpg' || 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'application/octet-stream',
-      },
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
     );
 
-    final resultado = await referencia.putFile(archivo, metadata);
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = _uploadPreset
+      ..fields['folder'] = 'aqua_alerta/reportes'
+      ..fields['public_id'] = 'reporte_$reporteId'
+      ..files.add(await http.MultipartFile.fromPath('file', archivo.path));
 
-    return await resultado.ref.getDownloadURL();
-  }
+    final streamedResponse = await request.send();
+    final responseBody = await streamedResponse.stream.bytesToString();
 
-  /// Elimina una fotografía de Firebase Storage mediante su ruta.
-  Future<void> eliminarFoto(String ruta) async {
-    await _storage.ref().child(ruta).delete();
+    if (streamedResponse.statusCode == 200 ||
+        streamedResponse.statusCode == 201) {
+      final data = jsonDecode(responseBody) as Map<String, dynamic>;
+      final url = data['secure_url'] as String?;
+      if (url == null || url.isEmpty) {
+        throw Exception('Cloudinary no devolvió secure_url.');
+      }
+      return url;
+    }
+
+    throw Exception(
+      'Error al subir imagen (${streamedResponse.statusCode}): $responseBody',
+    );
   }
 }
